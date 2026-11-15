@@ -130,7 +130,7 @@ public class RealNodeTest {
 	}
 	
 	static void waitForAllConnected(Node[] nodes) throws InterruptedException {
-		final long tStart = System.currentTimeMillis();
+		long tStart = System.currentTimeMillis();
 		while(true) {
 			int countFullyConnected = 0;
 			int countReallyConnected = 0;
@@ -143,12 +143,12 @@ public class RealNodeTest {
 			double maxPingTime = 0.0;
 			double minPingTime = Double.MAX_VALUE;
 			for (Node node : nodes) {
-				final PeerManager peerManager = node.getPeers();
-				final int countConnected = peerManager.countConnectedDarknetPeers();
-				final int countAlmostConnected = peerManager.countAlmostConnectedDarknetPeers();
-				final int countTotal = peerManager.countValidPeers();
-				final int countBackedOff = peerManager.countBackedOffPeers(false);
-				final int countCompatible = peerManager.countCompatibleDarknetPeers();
+				PeerManager peerManager = node.getPeers();
+				int countConnected = peerManager.countConnectedDarknetPeers();
+				int countAlmostConnected = peerManager.countAlmostConnectedDarknetPeers();
+				int countTotal = peerManager.countValidPeers();
+				int countBackedOff = peerManager.countBackedOffPeers(false);
+				int countCompatible = peerManager.countCompatibleDarknetPeers();
 				totalPeers += countTotal;
 				totalConnections += countConnected;
 				totalPartialConnections += countAlmostConnected;
