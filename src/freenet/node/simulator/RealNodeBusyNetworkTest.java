@@ -140,16 +140,14 @@ public class RealNodeBusyNetworkTest extends RealNodeRoutingTest {
         	for(int j=0;j<nodes.length;j++) {
         		clients[j].prefetch(key.getURI(), DAYS.toMillis(1), 32768, null);
         	}
-        	long totalRunningRequests;
-        	totalRunningRequests = Arrays.stream(nodes).mapToLong(node -> node.getClientCore().countQueuedRequests()).sum();
+        	long totalRunningRequests = Arrays.stream(nodes).mapToLong(node -> node.getClientCore().countQueuedRequests()).sum();
         	System.err.println("Running requests: "+totalRunningRequests);
         }
 
         // Now wait until finished. How???
 
         while(true) {
-        	long totalRunningRequests;
-        	totalRunningRequests = Arrays.stream(nodes).mapToLong(node -> node.getClientCore().countQueuedRequests()).sum();
+        	long totalRunningRequests = Arrays.stream(nodes).mapToLong(node -> node.getClientCore().countQueuedRequests()).sum();
         	System.err.println("Running requests: "+totalRunningRequests);
         	if(totalRunningRequests == 0) {
         		break;

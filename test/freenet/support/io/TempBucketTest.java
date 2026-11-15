@@ -46,9 +46,9 @@ public class TempBucketTest {
     }
     
 	public static class TempBucketMigrationTest {
-		private final Random weakPRNG = new Random(12340);
-		private final Executor exec = new SerialExecutor(NativeThread.NORM_PRIORITY);
-		private final FilenameGenerator fg;
+		private Random weakPRNG = new Random(12340);
+		private Executor exec = new SerialExecutor(NativeThread.NORM_PRIORITY);
+		private FilenameGenerator fg;
 
 		public TempBucketMigrationTest() throws IOException {
 			fg = new FilenameGenerator(weakPRNG, false, null, "junit");

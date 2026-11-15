@@ -132,6 +132,16 @@ public class HashTest {
 	}
 
 	@Test
+	@SuppressWarnings("null")
+	public void testAddByteByteNullInput(){
+		for(HashType type : types){
+			Hash hash = new Hash(type);
+			Byte nullByte = null;
+			assertThrows(NullPointerException.class, () -> hash.addByte(nullByte));
+		}
+	}
+
+	@Test
 	public void testAddBytesByteBuffer(){
 		for(int i = 0; i < types.length; i++){
 			ByteBuffer byteBuffer = ByteBuffer.wrap(helloWorld);
@@ -258,10 +268,9 @@ public class HashTest {
 	@Test
 	public void testVerifyHashResultByteArrayWrongSizeMac() {
 		for (HashType type : types) {
-			byte[] hash1 = helloWorld;
-			HashResult hashResult = new HashResult(type, hash1, true);
+			HashResult hashResult = new HashResult(type, helloWorld, true);
 
-			assertFalse("HashType: " + type.name(), Hash.verify(hashResult, hash1));
+			assertFalse("HashType: " + type.name(), Hash.verify(hashResult, helloWorld));
 		}
 	}
 
