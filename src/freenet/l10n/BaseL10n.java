@@ -48,7 +48,7 @@ public class BaseL10n {
 	 * the best choice. It is a combination of ISO639-3 codes (for which we already have class
 	 * {@link ISO639_3}) and a standard country list. And most importantly: It is understood
 	 * by standard Java class {@link Locale}.
-	 * Bugtracker entry for this: https://bugs.freenetproject.org/view.php?id=6857
+	 * Bugtracker entry for this: http://bugs.hyphanet.org/view.php?id=6857
 	 * 
 	 * @see "http://www.omniglot.com/language/names.htm"
 	 * @see "http://loc.gov/standards/iso639-2/php/code_list.php"
@@ -313,6 +313,13 @@ public class BaseL10n {
 	 * @throws IOException
 	 */
 	private void loadOverrideFileOrBackup() throws IOException {
+		try (InputStream overrideInputStream = cl.getResourceAsStream(getL10nOverrideFileName(lang))) {
+			if (overrideInputStream != null) {
+				Logger.normal(this, "Override file found in classpath.");
+				this.translationOverride = SimpleFieldSet.readFrom(overrideInputStream, false, false);
+				return;
+			}
+		}
 		final File tmpFile = new File(this.getL10nOverrideFileName(this.lang));
 		if (tmpFile.exists() && tmpFile.canRead() && tmpFile.length() > 0) {
 			Logger.normal(this, "Override file detected : let's try to load it");

@@ -127,6 +127,12 @@ public class DefaultMIMETypes {
 	 */
 
 	// FIXME should we support aliases?
+
+	/**
+	 * Highest MIME short ID that can be considered to exist "forever", such that all IDs
+	 * up to this value can be reliably used as compressed MIME type in manifests.
+	 */
+	static short COMPAT_MAX_MIME_SHORT_ID;
 	
 	static {
 		addMIMEType((short)0, "application/activemessage");
@@ -751,10 +757,40 @@ public class DefaultMIMETypes {
 		addMIMEType((short)619, "audio/speex", "spx");
 		addMIMEType((short)620, "audio/ogg", "oga");
 		addMIMEType((short)621, "audio/flac", "flac");
+
+		// If this is increased, the keys of files of the below MIME types change
+		// and re-inserts to the same key are no longer reliably possible.
+		COMPAT_MAX_MIME_SHORT_ID = 621;
+
+		// Added after 1498
 		addMIMEType((short)622, "image/webp", "webp");
+
+		// Added after 1501
 		addMIMEType((short)623, "image/avif", "avif");
 		addMIMEType((short)624, "image/heic", "heic");
 		addMIMEType((short)625, "image/heif", "heif");
+
+		// Added after 1503
+		addMIMEType((short)626, "image/bpg", "bpg");
+		addMIMEType((short)627, "image/jxl", "jxl");
+		addMIMEType((short)628, "image/emf", "emf");
+		addMIMEType((short)629, "image/vnd-ms.dds", "dds");
+		addMIMEType((short)630, "image/x-exr", "exr");
+		addMIMEType((short)631, "video/webm", "webm");
+		addMIMEType((short)632, "video/3gpp", "3gp");
+		addMIMEType((short)633, "video/3gpp2", "3g2");
+		addMIMEType((short)634, "audio/x-ape", "ape");
+		addMIMEType((short)635, "application/gzip", "gz");
+		addMIMEType((short)636, "application/x-xz", "xz");
+		addMIMEType((short)637, "application/zstd", "zst");
+		addMIMEType((short)638, "application/vnd.ms-cab-compressed", "cab");
+		addMIMEType((short)639, "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "docx");
+		addMIMEType((short)640, "application/vnd.openxmlformats-officedocument.presentationml.presentation", "pptx");
+		addMIMEType((short)641, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "xlsx");
+		addMIMEType((short)642, "application/msix", "msix");
+		addMIMEType((short)643, "application/vnd.android.package-archive", "apk");
+		addMIMEType((short)644, "application/vnd.rn-realmedia", "rm");
+		addMIMEType((short)645, "application/vnd.rn-realmedia-vbr", "rmvb");
 	}
 	
 	/** Guess a MIME type from a filename.

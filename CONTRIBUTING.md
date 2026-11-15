@@ -6,7 +6,8 @@ start with:
 
 * Is there anything you've found annoying or lacking while using Freenet that
   you'd like to fix? (There might even be a bug filed already.)
-* The [bug tracker](https://bugs.freenetproject.org/my_view_page.php) has tasks.
+* Check the [High impact tasks](https://github.com/hyphanet/wiki/wiki/High-Impact-tasks) page.
+* The [bug tracker](http://bugs.hyphanet.org/my_view_page.php) has tasks.
   List only bugs filed against this repository by selecting "Freenet" in the
   "Project" drop-down in the upper right. Do any of these look interesting?
 * Check the [projects](https://wiki.freenetproject.org/Projects) page.
@@ -17,16 +18,19 @@ start with:
 
 Once you have a change ready for review, please submit it as a [pull
 request](https://help.github.com/articles/using-pull-requests/#initiating-the-pull-request)
-against the `next` branch. It's usually a good idea to work on a topic / feature
-branch that starts at `next` and is specific to the pull request. Once you have
-submitted a pull request, people will start reviewing it and providing feedback.
-If you don't hear anything for a while feel free to bring it to the attention of
-people in [IRC](https://www.hyphanet.org/pages/help.html#chat-with-us) or FMS - we may
-have missed it.
+against the `next` branch. It's usually a good idea to work on a topic
+/ feature branch that starts at `next` and is specific to the pull
+request. Please also remove spurious changes, as they cause
+unnecessary churn, making it difficult to review. Once you have
+submitted a pull request, people will start reviewing it and providing
+feedback. If you don't hear anything for a while feel free to bring it
+to the attention of people in
+[IRC](https://www.hyphanet.org/pages/help.html#chat-with-us) or FMS -
+we may have missed it.
 
 All commits with functional changes must be reviewed, including those from
 maintainers. An exception are plugins: updates to official plugins
-must include the commit id from the the plugin-repo in the commit
+must include the commit id from the plugin-repo in the commit
 description; the review in the plugin repository then serves as review in fred.
 
 Code review helps improve code quality, ensures that multiple people know the
@@ -53,6 +57,7 @@ Before submitting a pull request, please:
 
 * add an entry to the [NEWS](/NEWS.md) file if appropriate.
 * ensure modified lines meet the project [coding standards](https://google.github.io/styleguide/javaguide.html).
+* ensure that you understand the change you suggest. You must not suggest code that you know you don’t understand.
 * ensure that your pull request is easy to work with. File additional pull-requests for infrastructure if those are required to release your change.
 * ensure the commit messages meet the standards:
 
