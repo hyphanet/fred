@@ -31,5 +31,4 @@ debhelper-build-stamp
 *.substvars
 /debian/freenet/*
 .gradle
-gradle
 debian/seednodes.fref

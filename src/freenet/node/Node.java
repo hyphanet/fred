@@ -1187,10 +1187,20 @@ public class Node implements TimeSkewDetectorCallback {
 	}
 
 	public boolean isUsingWrapper(){
-		if(nodeStarter!=null && WrapperManager.isControlledByNativeWrapper())
+		if(nodeStarter!=null && (WrapperManager.isControlledByNativeWrapper() || isSupervised()))
 			return true;
 		else
 			return false;
+	}
+
+	/**
+	 * True when an external supervisor (for example the Hyphanet launcher, see freenet.launcher)
+	 * runs the node instead of the Tanuki wrapper. The supervisor sets the environment variable
+	 * HY_SUPERVISED and starts the node again when it exits with {@link NodeStarter#EXIT_RESTART}.
+	 */
+	public static boolean isSupervised() {
+		String value = System.getenv("HY_SUPERVISED");
+		return value != null && !value.isEmpty() && !value.equals("0");
 	}
 
 	public NodeStarter getNodeStarter(){
@@ -1213,7 +1223,7 @@ public class Node implements TimeSkewDetectorCallback {
 	 Node(PersistentConfig config, RandomSource r, RandomSource weakRandom, LoggingConfigHandler lc, NodeStarter ns, Executor executor) throws NodeInitException {
 		this.shutdownHook = SemiOrderedShutdownHook.get();
 		// Easy stuff
-		String tmp = "Initializing Node using Freenet Build #"+Version.buildNumber()+" r"+Version.cvsRevision()+" and freenet-ext Build #"+NodeStarter.extBuildNumber+" r"+NodeStarter.extRevisionNumber+" with "+System.getProperty("java.vendor")+" JVM version "+System.getProperty("java.version")+" running on "+System.getProperty("os.arch")+' '+System.getProperty("os.name")+' '+System.getProperty("os.version");
+		String tmp = "Initializing Node using Hyphanet Build #"+Version.buildNumber()+" r"+Version.cvsRevision()+" and freenet-ext Build #"+NodeStarter.extBuildNumber+" r"+NodeStarter.extRevisionNumber+" with "+System.getProperty("java.vendor")+" JVM version "+System.getProperty("java.version")+" running on "+System.getProperty("os.arch")+' '+System.getProperty("os.name")+' '+System.getProperty("os.version");
 		Logger.normal(this, tmp);
 		System.out.println(tmp);
 		collector = new IOStatisticCollector();
@@ -3365,15 +3375,18 @@ public class Node implements TimeSkewDetectorCallback {
 		ticker.start();
 		usm.start(ticker);
 
-		if(isUsingWrapper()) {
+		if(isUsingWrapper() && !WrapperManager.isControlledByNativeWrapper()) {
+			Logger.normal(this, "Running under an external supervisor (HY_SUPERVISED): "+nodeStarter);
+			System.out.println("Running under an external supervisor (HY_SUPERVISED): "+nodeStarter);
+		} else if(isUsingWrapper()) {
 			Logger.normal(this, "Using wrapper correctly: "+nodeStarter);
 			System.out.println("Using wrapper correctly: "+nodeStarter);
 		} else {
 			Logger.error(this, "NOT using wrapper (at least not correctly).  Your freenet-ext.jar <https://ftp.lysator.liu.se/pub/freenet/fred-releases/build01495/freenet-ext.jar> and/or wrapper.conf <https://github.com/hyphanet/java_installer/raw/refs/heads/next/res/wrapper.conf> need to be updated.");
 			System.out.println("NOT using wrapper (at least not correctly).  Your freenet-ext.jar <https://ftp.lysator.liu.se/pub/freenet/fred-releases/build01495/freenet-ext.jar> and/or wrapper.conf <https://github.com/hyphanet/java_installer/raw/refs/heads/next/res/wrapper.conf> need to be updated.");
 		}
-		Logger.normal(this, "Freenet 0.7.5 Build #"+Version.buildNumber()+" r"+Version.cvsRevision());
-		System.out.println("Freenet 0.7.5 Build #"+Version.buildNumber()+" r"+Version.cvsRevision());
+		Logger.normal(this, "Hyphanet 0.7.5 Build #"+Version.buildNumber()+" r"+Version.cvsRevision());
+		System.out.println("Hyphanet 0.7.5 Build #"+Version.buildNumber()+" r"+Version.cvsRevision());
 		Logger.normal(this, "FNP port is on "+darknetCrypto.getBindTo()+ ':' +getDarknetPortNumber());
 		System.out.println("FNP port is on "+darknetCrypto.getBindTo()+ ':' +getDarknetPortNumber());
 		// Start services
@@ -4848,7 +4861,10 @@ public class Node implements TimeSkewDetectorCallback {
 	}
 
 	public void finishPanic() {
-		WrapperManager.restart();
+		if(nodeStarter != null)
+			nodeStarter.restart();
+		else
+			WrapperManager.restart();
 		System.exit(0);
 	}
 

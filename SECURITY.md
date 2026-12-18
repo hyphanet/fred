@@ -1,14 +1,14 @@
 Security
 ========
 
-Freenet requires different security considerations than other projects.
+Hyphanet requires different security considerations than other projects.
 
 Any security issue that can correlate your activity with easily observable behavior of your node is critical.
 
 This specifically means:
 
-- any way to crash Freenet when accessing some known content is serious.
-- if you can get Freenet or the browser opening a site from Freenet to make a request to some clearnet server depending on the content being accessed, this is serious.
+- any way to crash Hyphanet when accessing some known content is serious.
+- if you can get Hyphanet or the browser opening a site from Hyphanet to make a request to some clearnet server depending on the content being accessed, this is serious.
 
 More so if the security issue affects the **friend-to-friend** mode.
 

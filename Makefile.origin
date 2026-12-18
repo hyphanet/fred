@@ -1,0 +1,14 @@
+# Hyphanet (fred) - build, install locally, run the node in the background.
+# Gradle 8.14 (gradle/wrapper8): JDK 17 to 21. Use it with: make -f Makefile.origin <target>
+# For Gradle 9 with JDK 17 to 27 use the normal Makefile.
+# Run "make -f Makefile.origin" to see the list of targets. Change the folder on the command line, e.g.
+#   make -f Makefile.origin install PREFIX=/opt/hyphanet
+# The settings of the running node (watchdog, logs, memory) are in $(PREFIX)/conf/hyphanet.conf.
+
+SELF        := $(firstword $(MAKEFILE_LIST))
+# Gradle 8.14 wrapper: use JDK 17 to 21 (a newer JDK fails with "Unsupported class file major version").
+JDK_MAX     := 21
+WRAPPER     := gradle/wrapper8
+GRADLE_NAME := Gradle 8.14
+
+include mk/common.mk

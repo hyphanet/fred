@@ -21,61 +21,10 @@ import freenet.support.api.HTTPRequest;
 public class PageMaker {
 	
 	public enum THEME {
-		BOXED("boxed", "Boxed (Top menu)", "", false, false),
-		BOXED_CLASSIC("boxed-classic", "Boxed (Classic menu)", "", false, false),
-		BOXED_DROPDOWN("boxed-dropdown", "Boxed (Dropdown menu)", "", false, false),
-		BOXED_DYNAMIC("boxed-classic", "Boxed (Dynamic menu)", "", false, false),
-		BOXED_STATIC("boxed-static", "Boxed (Static menu)", "", false, false),
-		CLEAN("clean", "Clean", "Mr. Proper", false, false),
-		CLEAN_CLASSIC("clean-classic", "Clean (Classic menu)", "Clean theme with a classic menu.", false, false),
-		CLEAN_DROPDOWN("clean-dropdown", "Clean (Dropdown menu)", "Clean theme with a dropdown menu.", false, false),
-		CLEAN_STATIC("clean-static", "Clean (Static menu)", "Clean theme with a static menu.", false, false),
-		CLEAN_TOP("clean-top", "Clean (Top menu)", "Clean theme with a static top menu.", false, false),
-		GRAYANDBLUE("grayandblue", "Gray And Blue (Classic menu)", "", false, false),
-		GRAYANDBLUE_DYNAMIC("grayandblue-dynamic", "Gray And Blue (Dynamic menu)", "", false, false),
-		GRAYANDBLUE_DROPDOWN("grayandblue-dropdown", "Gray And Blue (Dropdown menu)", "", false, false),
-		GRAYANDBLUE_STATIC("grayandblue-static", "Gray And Blue (Static menu)", "", false, false),
-		GRAYANDBLUE_TOP("grayandblue-top", "Gray And Blue (Top menu)", "", false, false),
-		SKY("sky", "Sky (Top menu)", "", false, false),
-		SKY_CLASSIC("sky-classic", "Sky (Classic menu)", "", false, false),
-		SKY_DROPDOWN("sky-dropdown", "Sky (Dropdown menu)", "", false, false),
-		SKY_DYNAMIC("sky-dynamic", "Sky (Dynamic menu)", "", false, false),
-		SKY_STATIC("sky-static", "Sky (Static menu)", "", false, false),
-		SKY_DARK_STATIC("sky-dark-static", "Sky Dark (Static menu)", "", false, false),
-		MINIMALBLUE("minimalblue", "Minimal Blue", "A minimalistic theme in blue", false, false),
-		MINIMALISTIC("minimalist", "Minimalistic", "A very minimalistic theme based on Google's designs", true, true),
-		RABBIT_HOLE("rabbit-hole", "Into the Rabbit Hole", "Simple and clean theme", false, false),
-		WINTERFACEY("winterfacey", "Winterfacey", "2016th-theme, based on Winterface (Bootstrap)", true, false);
+		MODERN("modern", "Modern", "Sidebar layout, light and dark mode, no external assets", true, false);
 
-		
-		public static final String[] possibleValues = {
-			BOXED.code,
-			BOXED_CLASSIC.code,
-			BOXED_DROPDOWN.code,
-			BOXED_DYNAMIC.code,
-			BOXED_STATIC.code,
-			CLEAN.code,
-			CLEAN_CLASSIC.code,
-			CLEAN_DROPDOWN.code,
-			CLEAN_STATIC.code,
-			CLEAN_TOP.code,
-			GRAYANDBLUE.code,
-			GRAYANDBLUE_DYNAMIC.code,
-			GRAYANDBLUE_DROPDOWN.code,
-			GRAYANDBLUE_STATIC.code,
-			GRAYANDBLUE_TOP.code,
-			SKY.code,
-			SKY_CLASSIC.code,
-			SKY_DROPDOWN.code,
-			SKY_DYNAMIC.code,
-			SKY_STATIC.code,
-			SKY_DARK_STATIC.code,
-			MINIMALBLUE.code,
-			MINIMALISTIC.code,
-			RABBIT_HOLE.code,
-			WINTERFACEY.code
-		};
-		
+		public static final String[] possibleValues = { MODERN.code };
+
 		public final String code;  // the internal name
 		public final String name;  // the name in "human form"
 		public final String description; // description
@@ -90,10 +39,6 @@ public class PageMaker {
 		 */
 		public final boolean fetchKeyBoxAboveBookmarks;
 		
-		private THEME(String code, String name, String description) {
-			this(code, name, description, false, false);
-		}
-
 		private THEME(String code, String name, String description, boolean forceActivelinks, boolean fetchKeyBoxAboveBookmarks) {
 			this.code = code;
 			this.name = name;
@@ -114,7 +59,7 @@ public class PageMaker {
 		}
 
 		public static THEME getDefault() {
-			return THEME.WINTERFACEY;
+			return THEME.MODERN;
 		}
 	}	
 	
@@ -325,6 +270,7 @@ public class PageMaker {
 		HTMLNode headNode = htmlNode.addChild("head");
 		headNode.addChild("meta", new String[] { "http-equiv", "content" }, new String[] { "Content-Type", "text/html; charset=utf-8" });
 		headNode.addChild("title", title + " - Freenet");
+		headNode.addChild("meta", new String[] { "name", "content" }, new String[] { "viewport", "width=device-width, initial-scale=1" });
 		//To make something only rendered when javascript is on, then add the jsonly class to it
 		headNode.addChild("noscript").addChild("style"," .jsonly {display:none;}");
 		if(override != null)

@@ -4,7 +4,7 @@ environment](https://wiki.freenetproject.org/Building_from_source) and have made
 a change you want to submit for review. If you'd like an idea for something to
 start with:
 
-* Is there anything you've found annoying or lacking while using Freenet that
+* Is there anything you've found annoying or lacking while using Hyphanet that
   you'd like to fix? (There might even be a bug filed already.)
 * Check the [High impact tasks](https://github.com/hyphanet/wiki/wiki/High-Impact-tasks) page.
 * The [bug tracker](http://bugs.hyphanet.org/my_view_page.php) has tasks.

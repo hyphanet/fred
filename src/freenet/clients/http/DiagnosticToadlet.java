@@ -42,6 +42,7 @@ import freenet.node.stats.StoreAccessStats;
 import freenet.pluginmanager.PluginInfoWrapper;
 import freenet.pluginmanager.PluginManager;
 import freenet.support.BandwidthStatsContainer;
+import freenet.support.HTMLNode;
 import freenet.support.SizeUtil;
 import freenet.support.api.HTTPRequest;
 
@@ -422,7 +423,16 @@ public class DiagnosticToadlet extends Toadlet {
 		}
 		}
 
-		this.writeTextReply(ctx, 200, "OK", textBuilder.toString());
+		// ?text gives the plain text (to paste into a bug report); otherwise show it inside the themed page.
+		if (request.isParameterSet("text")) {
+			this.writeTextReply(ctx, 200, "OK", textBuilder.toString());
+			return;
+		}
+		PageNode page = ctx.getPageMaker().getPageNode("Diagnostic", ctx);
+		HTMLNode box = ctx.getPageMaker().getInfobox("infobox-information", "Diagnostic", page.getContentNode(), "diagnostic", true);
+		box.addChild("p").addChild("a", "href", TOADLET_URL + "?text", "Plain text version");
+		box.addChild("pre", "class", "diagnostic-text", textBuilder.toString());
+		writeHTMLReply(ctx, 200, "OK", page.generate());
 	}
 
 	/**

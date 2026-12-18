@@ -1,21 +1,15 @@
 import java.security.MessageDigest
 
-buildscript {
-    repositories {
-        mavenCentral()
-    }
-    dependencies {
-        classpath 'com.android.tools.build:gradle:0.9.+'
-    }
-}
+apply plugin: 'java'
+apply plugin: 'maven-publish'
 
 configurations {
     provided
-    compile
 }
 
-apply plugin: 'java'
-apply plugin: 'maven-publish'
+base {
+    archivesName = "freenet"
+}
 
 repositories {
     flatDir { dirs uri("${projectDir}/lib") }
@@ -29,25 +23,22 @@ repositories {
 }
 
 sourceSets {
-    main.compileClasspath += configurations.provided
-    test.compileClasspath += configurations.provided
-}
-
-def version_buildir = file("$projectDir/build/tmp/compileVersion/")
-def version_src = 'freenet/node/Version.java'
-
-sourceSets {
     main {
         java {
             srcDir 'src/'
         }
+        compileClasspath += configurations.provided
     }
     test {
         java {
             srcDir 'test/'
         }
+        compileClasspath += configurations.provided
     }
 }
+
+def version_buildir = file("$projectDir/build/tmp/compileVersion/")
+def version_src = 'freenet/node/Version.java'
 
 def gitrev
 task buildInfo {
@@ -105,18 +96,17 @@ task buildJar(type: Jar) {
     preserveFileTimestamps = false
     reproducibleFileOrder = true
     duplicatesStrategy = DuplicatesStrategy.FAIL
-    archivesBaseName = "freenet"
     manifest {
         attributes("Permissions": "all-permissions")
-        attributes("Application-Name": "Freenet REference Daemon")
+        attributes("Application-Name": "Hyphanet REference Daemon")
         attributes("Required-Ext-Version": 29)
         attributes("Recommended-Ext-Version": 29)
         attributes("Compiled-With": "${System.getProperty('java.version')} (${System.getProperty('java.vendor')})")
         attributes([
-                       "Specification-Title": "Freenet",
+                       "Specification-Title": "Hyphanet",
                        "Specification-Version": "0.7.5",
                        "Specification-Vendor": "freenetproject.org",
-                       "Implementation-Title": "Freenet",
+                       "Implementation-Title": "Hyphanet",
                        "Implementation-Version": "0.7.5 ${gitrev}",
                        "Implementation-Vendor": "freenetproject.org",
                    ], "common")
@@ -137,29 +127,15 @@ task sourcesJar(type: Jar) {
     from(compileVersion.source)
 }
 
-def jars = []
-gradle.addListener(new TaskExecutionListener() {
-void afterExecute(Task task, TaskState state) {
-    if(task in AbstractArchiveTask && task.enabled) {
-        jars << task.outputs.files.singleFile
+// Print the SHA-256 of every archive that was actually built
+tasks.withType(AbstractArchiveTask).configureEach { archiveTask ->
+    doLast {
+        File file = archiveTask.archiveFile.get().asFile
+        def sha256 = MessageDigest.getInstance('SHA-256')
+        file.eachByte(1024 * 4) { buffer, len -> sha256.update(buffer, 0, len) }
+        println "SHA-256 of ${file.name}: ${sha256.digest().encodeHex().toString()}"
     }
 }
-
-void beforeExecute(Task task) { }
-})
-gradle.addBuildListener(new BuildAdapter() {
-    void buildFinished(BuildResult result) {
-        if(jars) {
-            def hash = {
-                File file -> def sha256 = MessageDigest.getInstance('SHA-256')
-                file.eachByte(1024 * 4) { buffer, len -> sha256.update(buffer, 0, len) }
-                println "SHA-256 of ${file.name}: ${sha256.digest().encodeHex().toString()}"
-            }
-
-            jars.each { hash(it) }
-        }
-    }
-})
 
 task copyResourcesToClasses2 {
     inputs.files sourceSets.main.allSource
@@ -172,6 +148,8 @@ task copyResourcesToClasses2 {
             include 'freenet/l10n/iso-*.tab'
             include 'freenet/clients/http/staticfiles/**'
             include 'freenet/clients/http/templates/**'
+            include 'freenet/launcher/hyphanet.conf'
+            include 'freenet/launcher/icons/**'
             include '../dependencies.properties'
         }
         copy {
@@ -189,8 +167,8 @@ task copyTestResourcesToClasses2 {
     outputs.dir layout.buildDirectory.dir("classes/java/test/")
     doLast {
         copy {
-	    from sourceSets.test.allSource
-	    into layout.buildDirectory.dir("classes/java/test/")
+            from sourceSets.test.allSource
+            into layout.buildDirectory.dir("classes/java/test/")
             include 'freenet/client/filter/*/**'
             include 'freenet/crypt/ciphers/rijndael-gladman-test-data/**'
             include 'freenet/**/*.properties'
@@ -202,7 +180,7 @@ compileTestJava.dependsOn copyResourcesToClasses2
 compileTestJava.dependsOn copyTestResourcesToClasses2
 
 test {
-    if(JavaVersion.current() >= JavaVersion.VERSION_1_9) {
+    if (JavaVersion.current() >= JavaVersion.VERSION_1_9) {
         jvmArgs '--add-opens=java.base/java.lang=ALL-UNNAMED'
         jvmArgs '--add-opens=java.base/java.util=ALL-UNNAMED'
         jvmArgs '--add-opens=java.base/java.io=ALL-UNNAMED'
@@ -214,11 +192,6 @@ test {
     include 'freenet/**/*Test.class'
     exclude 'freenet/**/*$*Test.class'
     scanForTestClasses = false
-    systemProperties += [
-//	"test.extensive":
-//	"test.verbose":
-//	"test.benchmark":
-    ]
 }
 
 tasks.withType(Test) {
@@ -246,13 +219,12 @@ publishing {
 }
 
 task copyRuntimeLibs(type: Copy) {
-    into "${buildDir}/output/"
+    into layout.buildDirectory.dir("output")
     from configurations.runtimeClasspath
     from jar
 }
 copyRuntimeLibs.dependsOn jar
 
-// In this section you declare the dependencies for your production and test code
 dependencies {
     implementation "org.bouncycastle:bcprov-jdk15on:1.59"
     implementation "net.java.dev.jna:jna:4.5.2"
@@ -273,29 +245,27 @@ dependencies {
 }
 
 task tar(type: Tar) {
-  description = "Build a source release, specifically excluding the build directories and gradle wrapper files"
-  compression = Compression.BZIP2
+    description = "Build a source release, specifically excluding the build directories and gradle wrapper files"
+    compression = Compression.BZIP2
 
-  archiveBaseName = "freenet-sources"
+    archiveBaseName = "freenet-sources"
 
-  from(project.rootDir) {
-    exclude '**/build'
-    exclude 'build'
-    exclude '.gradle'
-  }
+    from(project.rootDir) {
+        exclude '**/build'
+        exclude 'build'
+        exclude '.gradle'
+    }
 
-  into(archiveBaseName)
+    into(archiveBaseName.get())
 
-  preserveFileTimestamps = true
-  reproducibleFileOrder = true
+    preserveFileTimestamps = true
+    reproducibleFileOrder = true
 
-  // Set destination directory.
-  destinationDirectory = file("${project.buildDir}")
-
-  archiveFileName = "${archiveBaseName}.tgz"
-  doLast { // generate md5 checksum
-    ant.checksum file:"$destinationDirectory/$archiveFileName"
-  }
+    destinationDirectory = layout.buildDirectory
+    archiveFileName = "${archiveBaseName.get()}.tgz"
+    doLast { // generate md5 checksum
+        ant.checksum file: archiveFile.get().asFile
+    }
 }
 
 javadoc {
@@ -303,3 +273,6 @@ javadoc {
         failOnError false
     }
 }
+
+// Launcher, portable archive and native installers: see packaging/packaging.gradle
+apply from: 'packaging/packaging.gradle'

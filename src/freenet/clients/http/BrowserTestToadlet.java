@@ -180,7 +180,7 @@ public class BrowserTestToadlet extends Toadlet {
 		// Yes, we need that in order to test the browser (number of connections per server)
 		if (request.isParameterSet("wontload")) return;
 
-		PageNode page = ctx.getPageMaker().getPageNode("Freenet browser testing tool", ctx);
+		PageNode page = ctx.getPageMaker().getPageNode("Hyphanet browser testing tool", ctx);
 		HTMLNode contentNode = page.getContentNode();
 
 		if(ctx.isAllowedFullAccess())
@@ -199,16 +199,16 @@ public class BrowserTestToadlet extends Toadlet {
 			maxConnectionsPerServerContent.addChild("img", "src", ".?wontload");
 		maxConnectionsPerServerContent.addChild("img",
 			 new String[]{"src", "alt"},
-			 new String[]{"/static/themes/clean/success.png", "fail!"});
+			 new String[]{"/static/success.png", "fail!"});
 
 		// #### Test whether JS is available. : should do the test with pictures instead!
 		ctx.getPageMaker().getInfobox("infobox-warning", "Javascript", contentNode, "javascript-test", true)
 			 .addChild("div")
 			 .addChild("img",
 					new String[]{"id", "src", "alt"},
-					new String[]{"JSTEST", "/static/themes/clean/success.png", "fail!"})
+					new String[]{"JSTEST", "/static/success.png", "fail!"})
 			 .addChild("script", "type", "text/javascript")
-			 .addChild("%", "document.getElementById('JSTEST').src = '/static/themes/clean/warning.png';");
+			 .addChild("%", "document.getElementById('JSTEST').src = '/static/warning.png';");
 
 		this.writeHTMLReply(ctx, 200, "OK", null, page.generate(), true);
 	}

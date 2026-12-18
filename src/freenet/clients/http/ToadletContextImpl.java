@@ -477,9 +477,8 @@ public class ToadletContextImpl implements ToadletContext {
 	    StringBuilder sb = new StringBuilder();
 	    // allow access to blobs, because these are purely local
 	    sb.append("default-src 'self' blob:; script-src ");
-	    // "options inline-script" is old syntax needed for older Firefox's.
 	    sb.append(allowScripts
-					? "'self' 'unsafe-inline'; options inline-script"
+					? "'self' 'unsafe-inline'"
 					: generateRestrictedScriptSrc());
 	    sb.append("; frame-src ");
         sb.append(allowFrames ? "'self'" : "'none'");

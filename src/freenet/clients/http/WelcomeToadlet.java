@@ -189,14 +189,21 @@ public class WelcomeToadlet extends Toadlet {
     	if(!ctx.checkFormPassword(request)) return;
             PageNode page = ctx.getPageMaker().getPageNode(l10n("threadDumpTitle"), ctx);
             HTMLNode contentNode = page.getContentNode();
-            if (node.isUsingWrapper()) {
+            if (WrapperManager.isControlledByNativeWrapper()) {
             	ctx.getPageMaker().getInfobox("#", l10n("threadDumpSubTitle"), contentNode, "thread-dump-generation", true).
             		addChild("#", l10n("threadDumpWithFilename", "filename", WrapperManager.getProperties().getProperty("wrapper.logfile")));
                 System.out.println("Thread Dump:");
                 WrapperManager.requestThreadDump();
             } else {
-            	ctx.getPageMaker().getInfobox("infobox-error", l10n("threadDumpSubTitle"), contentNode, "thread-dump-generation", true).
-            		addChild("#", l10n("threadDumpNotUsingWrapper"));
+            	// No wrapper: print all stack traces to standard output (node log under a supervisor, node.out otherwise).
+            	String logDir = System.getenv("HY_LOG_DIR");
+            	String filename = logDir != null && !logDir.isEmpty()
+            		? new File(logDir, "node-" + java.time.LocalDate.now() + ".log").getPath()
+            		: "node.out";
+            	ctx.getPageMaker().getInfobox("#", l10n("threadDumpSubTitle"), contentNode, "thread-dump-generation", true).
+            		addChild("#", l10n("threadDumpWithFilename", "filename", filename));
+                System.out.println("Thread Dump:");
+                NodeStarter.dumpThreads(System.out);
             }
             this.writeHTMLReply(ctx, 200, "OK", page.generate());
         } else if (request.isPartSet("disable")) {

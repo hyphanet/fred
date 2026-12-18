@@ -1,0 +1,146 @@
+// Hyphanet packages. Applied from build.gradle, works with Gradle 8.14 and 9.x.
+//
+//   launcherJar   build/launcher/hyphanet.jar: starts, stops and watches the node (freenet.launcher)
+//   portable      build/dist/hyphanet-<build>-portable.zip and .tar.gz: every system with Java 17 or
+//                 newer, also FreeBSD and OpenBSD. Unpack, then: java -jar hyphanet/lib/hyphanet.jar start
+//   installer     build/dist/: a native installer with its own Java, for the system Gradle runs on:
+//                 Linux .deb (or .rpm), Windows .exe (needs WiX), macOS .dmg. Made by jpackage, so it must
+//                 run on each system once. -PinstallerType=app-image|deb|rpm|exe|msi|dmg|pkg chooses.
+
+def hyphanetBuild = (file('src/freenet/node/Version.java').text =~ /buildNumber\s*=\s*(\d+)/)[0][1]
+def osName = System.getProperty('os.name').toLowerCase(Locale.ROOT)
+def isWindows = osName.startsWith('windows')
+def isMac = osName.startsWith('mac')
+def osLabel = isWindows ? 'windows' : isMac ? 'macos' : osName.replaceAll(/[^a-z]/, '')
+def arch = System.getProperty('os.arch').replace('amd64', 'x64').replace('x86_64', 'x64')
+def distDir = layout.buildDirectory.dir('dist')
+
+def onPath = { String tool ->
+    (System.getenv('PATH') ?: '').split(File.pathSeparator).any { dir ->
+        new File(dir, tool).canExecute() || new File(dir, tool + '.exe').canExecute()
+    }
+}
+
+// The launcher: a jar with only a manifest that points to freenet.jar and the libraries next to it.
+tasks.register('launcherJar', Jar) {
+    def runtime = configurations.runtimeClasspath
+    inputs.files(runtime)
+    archiveFileName = 'hyphanet.jar'
+    destinationDirectory = layout.buildDirectory.dir('launcher')
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+    manifest {
+        attributes('Main-Class': 'freenet.launcher.Launcher', 'Application-Name': 'Hyphanet')
+    }
+    doFirst {
+        manifest.attributes('Class-Path': (['freenet.jar'] + runtime.files.collect { it.name }).join(' '))
+    }
+}
+
+// build/output gets the launcher and the seed nodes next to the jars (make install copies all of it).
+tasks.named('copyRuntimeLibs') {
+    from tasks.named('launcherJar')
+    from('seeds') { include 'seednodes.fref' }
+}
+
+def portableContent = { spec ->
+    spec.into('hyphanet') {
+        into('lib') { from tasks.named('copyRuntimeLibs') }
+        into('conf') { from 'src/freenet/launcher/hyphanet.conf' }
+        into('icons') { from 'packaging/icons' }
+        from('packaging/portable') { include 'README.txt' }
+        from('LICENSE')
+    }
+}
+
+tasks.register('portableZip', Zip) {
+    archiveFileName = "hyphanet-${hyphanetBuild}-portable.zip"
+    destinationDirectory = distDir
+    portableContent(it)
+}
+
+tasks.register('portableTar', Tar) {
+    compression = Compression.GZIP
+    archiveFileName = "hyphanet-${hyphanetBuild}-portable.tar.gz"
+    destinationDirectory = distDir
+    portableContent(it)
+}
+
+tasks.register('portable') {
+    group = 'distribution'
+    description = 'Portable zip and tar.gz for every system with Java 17+ (also FreeBSD, OpenBSD)'
+    dependsOn 'portableZip', 'portableTar'
+}
+
+// Input folder of jpackage: the jars, the seed nodes and the settings of the "Stop" menu entry.
+def jpackageInput = layout.buildDirectory.dir('jpackage/input')
+def jpackageWork = layout.buildDirectory.dir('jpackage')
+tasks.register('jpackageInput', Sync) {
+    from tasks.named('copyRuntimeLibs')
+    into jpackageInput
+    doLast {
+        def icon = file("packaging/icons/hyphanet-stop.${isWindows ? 'ico' : isMac ? 'icns' : 'png'}")
+        jpackageWork.get().file('stop.properties').asFile.text =
+            "arguments=stop\nicon=${icon.absolutePath.replace('\\', '/')}\nwin-console=false\nwin-menu=true\nwin-shortcut=false\nlinux-shortcut=true\n"
+    }
+}
+
+tasks.register('installer', Exec) {
+    group = 'distribution'
+    description = 'Native installer with its own Java for this system (jpackage)'
+    dependsOn 'jpackageInput'
+    doFirst {
+        def javaHome = System.getProperty('java.home')
+        def jpackage = new File(javaHome, 'bin/' + (isWindows ? 'jpackage.exe' : 'jpackage'))
+        if (!jpackage.isFile())
+            throw new GradleException("jpackage is missing in ${javaHome}. Use a full JDK 17 or newer.")
+        def type = project.findProperty('installerType') ?: (isWindows ? 'exe' : isMac ? 'dmg'
+            : onPath('dpkg-deb') && onPath('fakeroot') ? 'deb' : onPath('rpmbuild') ? 'rpm' : 'app-image')
+        if (type == 'deb' && !onPath('fakeroot'))
+            throw new GradleException('A .deb needs fakeroot and dpkg-deb (Debian, Ubuntu: sudo apt install fakeroot). Or use -PinstallerType=app-image.')
+        if (type == 'rpm' && !onPath('rpmbuild'))
+            throw new GradleException('An .rpm needs rpmbuild (Fedora: sudo dnf install rpm-build). Or use -PinstallerType=app-image.')
+        if (isWindows && (type == 'exe' || type == 'msi') && !onPath('candle') && !onPath('wix'))
+            throw new GradleException('A Windows installer needs the WiX Toolset on PATH (https://wixtoolset.org). Or use -PinstallerType=app-image.')
+        // A version jpackage takes everywhere: macOS wants the first number above 0, Windows each part below 256 except the last.
+        def version = isMac ? "1.0.${hyphanetBuild}" : "0.7.${hyphanetBuild}"
+        // Java modules of the bundled runtime; java (bin/java) is kept because the launcher starts the node with it.
+        def available = [new File(javaHome, 'bin/' + (isWindows ? 'java.exe' : 'java')).path, '--list-modules'].execute().text
+            .readLines().collect { it.split('@')[0].trim() } as Set
+        def modules = ['java.se', 'jdk.unsupported', 'jdk.crypto.ec', 'jdk.crypto.cryptoki', 'jdk.charsets',
+                       'jdk.localedata', 'jdk.zipfs', 'jdk.jcmd', 'jdk.management', 'jdk.net', 'jdk.naming.dns']
+            .findAll { available.contains(it) }
+        def icon = file("packaging/icons/hyphanet.${isWindows ? 'ico' : isMac ? 'icns' : 'png'}")
+        def dest = distDir.get().asFile
+        dest.mkdirs()
+        project.delete(new File(dest, isMac ? 'Hyphanet.app' : 'Hyphanet'))
+        def args = [jpackage.path,
+                    '--type', type,
+                    '--name', 'Hyphanet',
+                    '--app-version', version,
+                    '--vendor', 'Hyphanet',
+                    '--description', 'Hyphanet node: censorship-resistant peer-to-peer communication and publishing',
+                    '--copyright', 'GPL version 2 or later',
+                    '--input', jpackageInput.get().asFile.path,
+                    '--main-jar', 'hyphanet.jar',
+                    '--main-class', 'freenet.launcher.Launcher',
+                    '--java-options', '-Xmx64m',
+                    '--add-modules', modules.join(','),
+                    '--jlink-options', '--strip-debug --no-man-pages --no-header-files',
+                    '--icon', icon.path,
+                    '--add-launcher', 'Hyphanet Stop=' + jpackageWork.get().file('stop.properties').asFile.path,
+                    '--dest', dest.path]
+        if (type != 'app-image')
+            args += ['--license-file', file('LICENSE').path]
+        if (!isWindows && !isMac)
+            args += ['--linux-package-name', 'hyphanet', '--linux-app-category', 'net',
+                     '--linux-menu-group', 'Network', '--linux-shortcut']
+        if (isWindows)
+            args += ['--win-menu', '--win-menu-group', 'Hyphanet', '--win-shortcut', '--win-per-user-install',
+                     '--win-dir-chooser', '--win-upgrade-uuid', '6c1e2a4e-3f4b-4f6a-9a51-1f0d6e7b2c11']
+        if (isMac)
+            args += ['--mac-package-identifier', 'org.hyphanet.node', '--mac-package-name', 'Hyphanet']
+        commandLine args
+        println "Building ${type} with jpackage of Java ${System.getProperty('java.version')} into ${dest}"
+    }
+}

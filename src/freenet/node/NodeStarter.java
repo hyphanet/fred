@@ -228,8 +228,46 @@ public class NodeStarter implements WrapperListener {
 		return exitCode;
 	}
 
+	/** Exit code that asks an external supervisor (HY_SUPERVISED) to start the node again. */
+	public static final int EXIT_RESTART = 100;
+
+	/**
+	 * Restart the node. Under the Tanuki wrapper the wrapper restarts the JVM, as before.
+	 * Under an external supervisor (see {@link Node#isSupervised()}) the node is parked and the JVM
+	 * exits with {@link #EXIT_RESTART}; the supervisor then starts it again. Does not return then.
+	 */
 	public void restart() {
+		if(!WrapperManager.isControlledByNativeWrapper() && Node.isSupervised()) {
+			System.out.println("Restart requested, exiting with code " + EXIT_RESTART + " so that the supervisor starts the node again");
+			if(node != null)
+				node.park();
+			System.exit(EXIT_RESTART);
+		}
 		WrapperManager.restart();
+	}
+
+	/**
+	 * Print the stack traces of all threads to standard output, in the format of a JVM thread dump.
+	 * Used for the thread dump button when the Tanuki wrapper is not there; under a supervisor
+	 * standard output goes to the node log.
+	 */
+	public static void dumpThreads(java.io.PrintStream out) {
+		java.util.Map<Thread, StackTraceElement[]> traces = Thread.getAllStackTraces();
+		StringBuilder sb = new StringBuilder();
+		sb.append("Full thread dump (").append(traces.size()).append(" threads) ").append(new java.util.Date()).append('\n');
+		for(java.util.Map.Entry<Thread, StackTraceElement[]> entry : traces.entrySet()) {
+			Thread t = entry.getKey();
+			sb.append('\n').append('"').append(t.getName()).append('"');
+			if(t.isDaemon()) sb.append(" daemon");
+			sb.append(" prio=").append(t.getPriority()).append(" id=").append(t.getId()).append(' ').append(t.getState()).append('\n');
+			for(StackTraceElement element : entry.getValue())
+				sb.append("\tat ").append(element).append('\n');
+		}
+		sb.append("End of thread dump\n");
+		synchronized(out) {
+			out.print(sb);
+			out.flush();
+		}
 	}
 
 	/**
