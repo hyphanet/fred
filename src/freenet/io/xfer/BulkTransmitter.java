@@ -245,7 +245,7 @@ public class BulkTransmitter {
 	 */
 	public boolean send() throws DisconnectedException {
 		long lastSentPacket = System.currentTimeMillis();
-outer:	while(true) {
+		while(true) {
 			int max = Math.min(Integer.MAX_VALUE, prb.blocks);
 			max = Math.min(max, peer.getThrottleWindowSize());
 			// FIXME Need to introduce the global limiter of [code]max[/code] for memory management instead of hard-code for each, no? 
@@ -280,30 +280,17 @@ outer:	while(true) {
 					return true;
 				}
 				synchronized(this) {
-					// Wait for all packets to complete
-					while(true) {
-						if(failedPacket) {
-							cancel("Packet send failed");
-							return false;
-						}
-						if(logMINOR)
-							Logger.minor(this, "Waiting for packets: remaining: "+inFlightPackets);
-						if(inFlightPackets == 0) break;
-						try {
-							wait();
-							if(failedPacket) {
-								cancel("Packet send failed");
-								return false;
-							}
-							if(inFlightPackets == 0) break;
-							continue outer; // Might be a packet...
-						} catch (InterruptedException e) {
-							// Ignore
-						}
+					// The last packet ACK and BulkReceivedAll can arrive together.
+					if(finished || cancelled) return finished;
+					if(failedPacket) {
+						cancel("Packet send failed");
+						return false;
 					}
-					
-					// Wait for a packet to come in, BulkReceivedAll or BulkReceiveAborted
 					try {
+						if(inFlightPackets > 0) {
+							wait();
+							continue; // Recheck completion before waiting again.
+						}
 						wait(SECONDS.toMillis(60));
 					} catch (InterruptedException e) {
 						// No problem
@@ -334,7 +321,7 @@ outer:	while(true) {
 				UnsentPacketTag tag = new UnsentPacketTag();
 				peer.sendAsync(msg, tag, ctr);
 				synchronized(this) {
-					while(inFlightPackets >= max && !failedPacket)
+					while(inFlightPackets >= max && !failedPacket && !finished && !cancelled)
 						try {
 							wait(1000);
 						} catch (InterruptedException e) {
