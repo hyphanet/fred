@@ -472,7 +472,9 @@ public class NewPacketFormat implements PacketFormat {
 	
 	boolean maybeSendPacket(boolean ackOnly, SessionKey sessionKey)
 	throws BlockedTooLongException {
-		int maxPacketSize = pn.getMaxPacketSize();
+		// The peer can switch address families while we build the packet.
+		Peer destination = pn.getPeer();
+		int maxPacketSize = pn.getMaxPacketSize(destination);
 		NewPacketFormatKeyContext keyContext = sessionKey.packetContext;
 
 		NPFPacket packet = createPacket(maxPacketSize - HMAC_LENGTH, pn.getMessageQueue(), sessionKey, ackOnly);
@@ -530,7 +532,7 @@ public class NewPacketFormat implements PacketFormat {
 				                + data.length + " bytes) with fragments " + fragments + " and "
 				                + packet.getAcks().size() + " acks on "+this);
 			}
-			pn.sendEncryptedPacket(data);
+			pn.sendEncryptedPacket(data, destination);
 		} catch (LocalAddressException e) {
 			Logger.error(this, "Caught exception while sending packet", e);
 			return false;
@@ -603,7 +605,7 @@ public class NewPacketFormat implements PacketFormat {
 					while (it.hasNext() && packet.getLength() < maxPacketSize) {
 						MessageWrapper wrapper = it.next();
 						while (packet.getLength() < maxPacketSize) {
-							MessageFragment frag = wrapper.getMessageFragment(maxPacketSize - packet.getLength());
+							MessageFragment frag = wrapper.getMessageFragment(packet.spaceForFragment(wrapper.getMessageID(), maxPacketSize));
 							if (frag == null) break;
 							mustSend = true;
 							addedFragments = true;
@@ -684,7 +686,7 @@ public class NewPacketFormat implements PacketFormat {
 			fragments:
 				for(int i = 0; i < startedByPrio.size(); i++) {
 					//Add messages from the message queue
-					while ((packet.getLength() + 10) < maxPacketSize) { //Fragment header is max 9 bytes, allow min 1 byte data
+					while ((packet.getLength() + 8) < maxPacketSize) { //Fragment header is max 8 bytes, allow min 1 byte data
 
 						if (!checkedCanSend) {
 							// Check in advance to avoid reordering message items.
@@ -731,7 +733,7 @@ public class NewPacketFormat implements PacketFormat {
 							Logger.debug(this, "Allocated " + messageID + " for " + item + " for " + this);
 
 						MessageWrapper wrapper = new MessageWrapper(item, messageID);
-						MessageFragment frag = wrapper.getMessageFragment(maxPacketSize - packet.getLength());
+						MessageFragment frag = wrapper.getMessageFragment(packet.spaceForFragment(messageID, maxPacketSize));
 						if (frag == null) {
 							messageQueue.pushfrontPrioritizedMessageItem(item);
 							break;

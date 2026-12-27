@@ -5248,13 +5248,13 @@ public abstract class PeerNode implements USKRetrieverCallback, BasePeerNode, Pe
 	}
 
 	@Override
-	public void sendEncryptedPacket(byte[] data) throws LocalAddressException {
-		crypto.getSocket().sendPacket(data, getPeer(), allowLocalAddresses());
+	public void sendEncryptedPacket(byte[] data, Peer destination) throws LocalAddressException {
+		crypto.getSocket().sendPacket(data, destination, allowLocalAddresses());
 	}
 	
 	@Override
-	public int getMaxPacketSize() {
-		return crypto.getSocket().getMaxPacketSize();
+	public int getMaxPacketSize(Peer destination) {
+		return crypto.getSocket().getMaxPacketSize(destination);
 	}
 	
 	@Override

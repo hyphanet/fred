@@ -15,7 +15,7 @@ public class MessageWrapperTest {
 		MessageItem item = new MessageItem(new byte[1024], null, false, null, (short) 0);
 		MessageWrapper wrapper = new MessageWrapper(item, 0);
 
-		MessageFragment frag = wrapper.getMessageFragment(128);
+		MessageFragment frag = wrapper.getMessageFragment(127);
 		assertNotNull(frag);
 		assertTrue(frag.firstFragment);
 		assertEquals(0, frag.fragmentOffset);
@@ -26,7 +26,7 @@ public class MessageWrapperTest {
 		assertFalse(frag.shortMessage);
 		assertSame(wrapper, frag.wrapper);
 
-		frag = wrapper.getMessageFragment(128);
+		frag = wrapper.getMessageFragment(127);
 		assertNotNull(frag);
 		assertFalse(frag.firstFragment);
 		assertEquals(121, frag.fragmentOffset);
@@ -39,7 +39,7 @@ public class MessageWrapperTest {
 
 		// All the fragments in between should be the same as the above, so
 		// we just get a big one to skip to the end
-		frag = wrapper.getMessageFragment(782);
+		frag = wrapper.getMessageFragment(781);
 		assertNotNull(frag);
 		assertEquals(775, frag.fragmentLength);
 		assertEquals(242, frag.fragmentOffset);
@@ -61,7 +61,7 @@ public class MessageWrapperTest {
 		MessageItem item = new MessageItem(new byte[363], null, false, null, (short) 0);
 		MessageWrapper wrapper = new MessageWrapper(item, 0);
 
-		MessageFragment frag1 = wrapper.getMessageFragment(128);
+		MessageFragment frag1 = wrapper.getMessageFragment(127);
 		assertNotNull(frag1);
 		assertTrue(frag1.firstFragment);
 		assertEquals(0, frag1.fragmentOffset);
@@ -72,7 +72,7 @@ public class MessageWrapperTest {
 		assertFalse(frag1.shortMessage);
 		assertSame(wrapper, frag1.wrapper);
 
-		MessageFragment frag2 = wrapper.getMessageFragment(128);
+		MessageFragment frag2 = wrapper.getMessageFragment(127);
 		assertNotNull(frag2);
 		assertFalse(frag2.firstFragment);
 		assertEquals(121, frag2.fragmentOffset);
@@ -83,7 +83,7 @@ public class MessageWrapperTest {
 		assertFalse(frag2.shortMessage);
 		assertSame(wrapper, frag2.wrapper);
 
-		MessageFragment frag3 = wrapper.getMessageFragment(128);
+		MessageFragment frag3 = wrapper.getMessageFragment(127);
 		assertNotNull(frag3);
 		assertFalse(frag3.firstFragment);
 		assertEquals(242, frag3.fragmentOffset);
@@ -115,12 +115,12 @@ public class MessageWrapperTest {
 		MessageItem item = new MessageItem(new byte[363], null, false, null, (short) 0);
 		MessageWrapper wrapper = new MessageWrapper(item, 0);
 
-		MessageFragment frag = wrapper.getMessageFragment(128);
+		MessageFragment frag = wrapper.getMessageFragment(127);
 		assertNotNull(frag);
 		assertEquals(121, frag.fragmentLength);
 		wrapper.ack(frag.fragmentOffset, frag.fragmentOffset + frag.fragmentLength - 1);
 
-		frag = wrapper.getMessageFragment(128);
+		frag = wrapper.getMessageFragment(127);
 		assertNotNull(frag);
 		assertEquals(121, frag.fragmentLength);
 		assertEquals(121, wrapper.lost(frag.fragmentOffset, frag.fragmentOffset + frag.fragmentLength - 1));

@@ -20,6 +20,7 @@ import freenet.support.LogThresholdCallback;
 import freenet.support.Logger.LogLevel;
 
 class NPFPacket {
+	private static final int MAX_ACK_DELTA = 255; // Only zero signals a full packet number.
 	private static volatile boolean logDEBUG;
 	static {
 		Logger.registerLogThresholdCallback(new LogThresholdCallback(){
@@ -241,7 +242,7 @@ class NPFPacket {
 				int nextAck = acksIterator.next();
 				for (int i = 0; acksIterator.hasNext(); i++) {
 				    assert(nextAck - endRange >= 0);
-					if (i == 0 || (nextAck - endRange >= 254)) {
+					if (i == 0 || (nextAck - endRange > MAX_ACK_DELTA)) {
 					    if(i != 0)
 					        buf[offset++] = (byte) 0; // Mark a far offset
 						buf[offset] = (byte) (nextAck >>> 24);
@@ -250,7 +251,7 @@ class NPFPacket {
 						buf[offset + 3] = (byte) (nextAck);
 						offset += 4;
 					} else {
-						assert(nextAck - endRange < 254);
+						assert(nextAck - endRange <= MAX_ACK_DELTA);
 						buf[offset++] = (byte) (nextAck - endRange);
 					}
 					
@@ -267,10 +268,10 @@ class NPFPacket {
 				}
 				if (nextAck != endRange) { // Edge-case when the last ack does not fit into previous range
                     assert(nextAck - endRange >= 0);
-					if (nextAck - endRange >= 254 && endRange != -1) {
+					if (nextAck - endRange > MAX_ACK_DELTA && endRange != -1) {
 						buf[offset++] = (byte) 0; // Mark a far offset
 					}
-					if (ackRangeCount == 1 || (nextAck - endRange >= 254)) {
+					if (ackRangeCount == 1 || (nextAck - endRange > MAX_ACK_DELTA)) {
 						buf[offset] = (byte) (nextAck >>> 24);
 						buf[offset + 1] = (byte) (nextAck >>> 16);
 						buf[offset + 2] = (byte) (nextAck >>> 8);
@@ -367,7 +368,7 @@ class NPFPacket {
 			int startRange = 0, endRange = -1;
 			int nextAck = acksIterator.next();
 			while (acksIterator.hasNext()) {
-				if (nextAck - endRange > 254 && endRange != -1) {
+				if (nextAck - endRange > MAX_ACK_DELTA && endRange != -1) {
 					farRangeCount++;
 				} else {
 					nearRangeCount++;
@@ -379,7 +380,7 @@ class NPFPacket {
 				// TODO: Add zero-cost dub-acks if any
 			}
 			if (nextAck != endRange) {
-				if (nextAck - endRange < 254 || endRange == -1) {
+				if (nextAck - endRange <= MAX_ACK_DELTA || endRange == -1) {
 					nearRangeCount++;
 				} else {
 					farRangeCount++;
@@ -401,6 +402,12 @@ class NPFPacket {
 			ackRangeCount = farRangeCount + nearRangeCount;
 
 		return true;
+	}
+
+	int spaceForFragment(int messageID, int maxPacketSize) {
+		for(MessageFragment fragment : fragments)
+			if(Math.abs(fragment.messageID - messageID) < 4096) return maxPacketSize - length;
+		return maxPacketSize - length - 2; // Full message ID instead of a 12-bit delta
 	}
 
 	private int oldMsgIDLength;

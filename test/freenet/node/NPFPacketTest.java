@@ -324,14 +324,14 @@ public class NPFPacketTest {
 		NPFPacket p = new NPFPacket();
 		p.setSequenceNumber(0);
 		p.addAck(0, MAX_PACKET_SIZE);
-		p.addAck(5, MAX_PACKET_SIZE);
-		p.addAck(10, MAX_PACKET_SIZE);
+		p.addAck(254, MAX_PACKET_SIZE);
+		p.addAck(509, MAX_PACKET_SIZE);
 
 		byte[] correctData = new byte[] {(byte)0x00, (byte)0x00, (byte)0x00, (byte)0x00,
 		                (byte)0x03,
 				(byte)0x00, (byte)0x00, (byte)0x00, (byte)0x00, (byte)0x01,
-				(byte)0x05, (byte) 0x01,
-				(byte)0x05, (byte) 0x01};
+				(byte)0xFE, (byte) 0x01,
+				(byte)0xFF, (byte) 0x01};
 
 		checkPacket(p, correctData);
 	}
@@ -407,9 +407,12 @@ public class NPFPacketTest {
 	@Test
 	public void testLength() {
 		NPFPacket p = new NPFPacket();
+		assertEquals(93, p.spaceForFragment(0, 100));
 
 		p.addMessageFragment(new MessageFragment(true, false, true, 0, 10, 10, 0, new byte[10], null));
 		assertEquals(20, p.getLength()); //Seqnum (4), numAcks (1), msgID (4), length (1), data (10)
+		assertEquals(80, p.spaceForFragment(4095, 100));
+		assertEquals(78, p.spaceForFragment(4096, 100));
 
 		p.addMessageFragment(new MessageFragment(true, false, true, 5000, 10, 10, 0, new byte[10], null));
 		assertEquals(35, p.getLength()); // + msgID (4), length (1), data (10)
