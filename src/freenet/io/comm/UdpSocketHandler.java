@@ -347,7 +347,7 @@ public class UdpSocketHandler implements PrioRunnable, PacketSocketHandler, Port
 	// conservative estimation when AF is not known
 	public static final int MIN_MTU = MIN_IPv4_MTU;
 
-	private volatile int maxPacketSize = MAX_ALLOWED_MTU;
+	private volatile int maxPacketSize = MAX_ALLOWED_MTU - UDP_HEADERS_LENGTH;
 	
 	/**
 	 * @return The maximum packet size supported by this SocketManager, not including transport (UDP/IP) headers.
@@ -355,6 +355,10 @@ public class UdpSocketHandler implements PrioRunnable, PacketSocketHandler, Port
 	@Override
 	public int getMaxPacketSize() {
 		return maxPacketSize;
+	}
+
+	public int getMaxPacketSize(Peer peer) {
+		return peer == null ? maxPacketSize : maxPacketSize + UDP_HEADERS_LENGTH - getHeadersLength(peer);
 	}
 
 	public int calculateMaxPacketSize() {

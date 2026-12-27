@@ -165,7 +165,7 @@ public class NullBasePeerNode implements BasePeerNode {
 	}
 
 	@Override
-	public int getMaxPacketSize() {
+	public int getMaxPacketSize(Peer destination) {
 		return 1280;
 	}
 
@@ -184,7 +184,7 @@ public class NullBasePeerNode implements BasePeerNode {
 	byte[] sentEncryptedPacket;
 
 	@Override
-	public void sendEncryptedPacket(byte[] data) throws LocalAddressException {
+	public void sendEncryptedPacket(byte[] data, Peer destination) throws LocalAddressException {
 	    sentEncryptedPacket = data;
 	}
 

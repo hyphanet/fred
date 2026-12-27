@@ -472,7 +472,9 @@ public class NewPacketFormat implements PacketFormat {
 	
 	boolean maybeSendPacket(boolean ackOnly, SessionKey sessionKey)
 	throws BlockedTooLongException {
-		int maxPacketSize = pn.getMaxPacketSize();
+		// The peer can switch address families while we build the packet.
+		Peer destination = pn.getPeer();
+		int maxPacketSize = pn.getMaxPacketSize(destination);
 		NewPacketFormatKeyContext keyContext = sessionKey.packetContext;
 
 		NPFPacket packet = createPacket(maxPacketSize - HMAC_LENGTH, pn.getMessageQueue(), sessionKey, ackOnly);
@@ -530,7 +532,7 @@ public class NewPacketFormat implements PacketFormat {
 				                + data.length + " bytes) with fragments " + fragments + " and "
 				                + packet.getAcks().size() + " acks on "+this);
 			}
-			pn.sendEncryptedPacket(data);
+			pn.sendEncryptedPacket(data, destination);
 		} catch (LocalAddressException e) {
 			Logger.error(this, "Caught exception while sending packet", e);
 			return false;

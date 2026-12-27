@@ -3,6 +3,7 @@ package freenet.node;
 import java.util.Random;
 
 import freenet.io.comm.Message;
+import freenet.io.comm.Peer;
 import freenet.io.comm.Peer.LocalAddressException;
 import freenet.io.comm.PeerContext;
 
@@ -38,13 +39,17 @@ public interface BasePeerNode extends PeerContext {
 
 	void wakeUpSender();
 
-	int getMaxPacketSize();
+	int getMaxPacketSize(Peer destination);
+
+	default int getMaxPacketSize() {
+		return getMaxPacketSize(getPeer());
+	}
 
 	PeerMessageQueue getMessageQueue();
 
 	boolean shouldPadDataPackets();
 
-	void sendEncryptedPacket(byte[] data) throws LocalAddressException;
+	void sendEncryptedPacket(byte[] data, Peer destination) throws LocalAddressException;
 
 	void sentPacket();
 
