@@ -605,7 +605,7 @@ public class NewPacketFormat implements PacketFormat {
 					while (it.hasNext() && packet.getLength() < maxPacketSize) {
 						MessageWrapper wrapper = it.next();
 						while (packet.getLength() < maxPacketSize) {
-							MessageFragment frag = wrapper.getMessageFragment(maxPacketSize - packet.getLength());
+							MessageFragment frag = wrapper.getMessageFragment(packet.spaceForFragment(wrapper.getMessageID(), maxPacketSize));
 							if (frag == null) break;
 							mustSend = true;
 							addedFragments = true;
@@ -733,7 +733,7 @@ public class NewPacketFormat implements PacketFormat {
 							Logger.debug(this, "Allocated " + messageID + " for " + item + " for " + this);
 
 						MessageWrapper wrapper = new MessageWrapper(item, messageID);
-						MessageFragment frag = wrapper.getMessageFragment(maxPacketSize - packet.getLength());
+						MessageFragment frag = wrapper.getMessageFragment(packet.spaceForFragment(messageID, maxPacketSize));
 						if (frag == null) {
 							messageQueue.pushfrontPrioritizedMessageItem(item);
 							break;

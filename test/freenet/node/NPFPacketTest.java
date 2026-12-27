@@ -407,9 +407,12 @@ public class NPFPacketTest {
 	@Test
 	public void testLength() {
 		NPFPacket p = new NPFPacket();
+		assertEquals(93, p.spaceForFragment(0, 100));
 
 		p.addMessageFragment(new MessageFragment(true, false, true, 0, 10, 10, 0, new byte[10], null));
 		assertEquals(20, p.getLength()); //Seqnum (4), numAcks (1), msgID (4), length (1), data (10)
+		assertEquals(80, p.spaceForFragment(4095, 100));
+		assertEquals(78, p.spaceForFragment(4096, 100));
 
 		p.addMessageFragment(new MessageFragment(true, false, true, 5000, 10, 10, 0, new byte[10], null));
 		assertEquals(35, p.getLength()); // + msgID (4), length (1), data (10)

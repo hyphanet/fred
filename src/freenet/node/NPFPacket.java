@@ -403,6 +403,12 @@ class NPFPacket {
 		return true;
 	}
 
+	int spaceForFragment(int messageID, int maxPacketSize) {
+		for(MessageFragment fragment : fragments)
+			if(Math.abs(fragment.messageID - messageID) < 4096) return maxPacketSize - length;
+		return maxPacketSize - length - 2; // Full message ID instead of a 12-bit delta
+	}
+
 	private int oldMsgIDLength;
 	public int addMessageFragment(MessageFragment frag) {
 		length += frag.length();
