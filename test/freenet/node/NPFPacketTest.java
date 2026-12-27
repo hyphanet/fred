@@ -324,14 +324,14 @@ public class NPFPacketTest {
 		NPFPacket p = new NPFPacket();
 		p.setSequenceNumber(0);
 		p.addAck(0, MAX_PACKET_SIZE);
-		p.addAck(5, MAX_PACKET_SIZE);
-		p.addAck(10, MAX_PACKET_SIZE);
+		p.addAck(254, MAX_PACKET_SIZE);
+		p.addAck(509, MAX_PACKET_SIZE);
 
 		byte[] correctData = new byte[] {(byte)0x00, (byte)0x00, (byte)0x00, (byte)0x00,
 		                (byte)0x03,
 				(byte)0x00, (byte)0x00, (byte)0x00, (byte)0x00, (byte)0x01,
-				(byte)0x05, (byte) 0x01,
-				(byte)0x05, (byte) 0x01};
+				(byte)0xFE, (byte) 0x01,
+				(byte)0xFF, (byte) 0x01};
 
 		checkPacket(p, correctData);
 	}
