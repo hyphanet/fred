@@ -686,7 +686,7 @@ public class NewPacketFormat implements PacketFormat {
 			fragments:
 				for(int i = 0; i < startedByPrio.size(); i++) {
 					//Add messages from the message queue
-					while ((packet.getLength() + 10) < maxPacketSize) { //Fragment header is max 9 bytes, allow min 1 byte data
+					while ((packet.getLength() + 8) < maxPacketSize) { //Fragment header is max 8 bytes, allow min 1 byte data
 
 						if (!checkedCanSend) {
 							// Check in advance to avoid reordering message items.

@@ -184,7 +184,7 @@ public class MessageWrapper {
 			- (isShortMessage ? 1 : 2); //Fragment length
 
 			if(isFragmented(dataLength)) {
-				dataLength -= (isShortMessage ? 1 : 3); //Message length / fragment offset
+				dataLength -= (isShortMessage ? 1 : 2); //Message length / fragment offset
 			}
 
 			dataLength = Math.min(end - start + 1, dataLength);

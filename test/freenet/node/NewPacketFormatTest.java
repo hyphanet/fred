@@ -125,9 +125,11 @@ public class NewPacketFormatTest {
 
 		NPFPacket fragment1 = sender.createPacket(512, senderQueue, senderKey, false);
 		assertEquals(1, fragment1.getFragments().size());
+		assertEquals(512, fragment1.getLength());
 
 		NPFPacket fragment2 = sender.createPacket(512, senderQueue, senderKey, false);
 		assertEquals(1, fragment2.getFragments().size());
+		assertEquals(512, fragment2.getLength());
 
 		NPFPacket fragment3 = sender.createPacket(512, senderQueue, senderKey, false);
 		assertEquals(1, fragment3.getFragments().size());
