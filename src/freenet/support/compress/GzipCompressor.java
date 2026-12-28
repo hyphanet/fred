@@ -2,6 +2,8 @@ package freenet.support.compress;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.FilterInputStream;
+import java.io.FilterOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -48,10 +50,13 @@ public class GzipCompressor extends AbstractCompressor {
 			throws IOException, CompressionRatioException {
 		if(maxReadLength < 0)
 			throw new IllegalArgumentException();
-		GZIPOutputStream gos = null;
 		CountedOutputStream cos = new CountedOutputStream(os);
-		try {
-			gos = new GZIPOutputStream(cos);
+		try (GZIPOutputStream gos = new GZIPOutputStream(new FilterOutputStream(cos) {
+			@Override
+			public void close() throws IOException {
+				flush();
+			}
+		})) {
 			long read = 0;
 			// Bigger input buffer, so can compress all at once.
 			// Won't hurt on I/O either, although most OSs will only return a page at a time.
@@ -76,21 +81,20 @@ public class GzipCompressor extends AbstractCompressor {
 			gos.flush();
 			gos.finish();
 			cos.flush();
-			gos = null;
 			if(cos.written() > maxWriteLength)
 				throw new CompressionOutputSizeException();
 			return cos.written();
-		} finally {
-			if(gos != null) {
-				gos.flush();
-				gos.finish();
-			}
 		}
 	}
 
 	@Override
 	public long decompress(InputStream is, OutputStream os, long maxLength, long maxCheckSizeBytes) throws IOException, CompressionOutputSizeException {
-		GZIPInputStream gis = new GZIPInputStream(is);
+		try (GZIPInputStream gis = new GZIPInputStream(new FilterInputStream(is) {
+			@Override
+			public void close() {
+				// The input stream is owned by the caller.
+			}
+		})) {
 		long written = 0;
 		int bufSize = 32768;
 		if(maxLength > 0 && maxLength < bufSize)
@@ -123,6 +127,7 @@ public class GzipCompressor extends AbstractCompressor {
 			if(bytesRead == 0) throw new IOException("Returned zero from read()");
 			os.write(buffer, 0, bytesRead);
 			written += bytesRead;
+		}
 		}
 	}
 
