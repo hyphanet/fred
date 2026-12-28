@@ -978,6 +978,38 @@ public class NewPacketFormat implements PacketFormat {
 		return canAllocateID;
 	}
 
+	@Override
+	public boolean canSendExisting(SessionKey tracker) {
+		if(tracker == null) return false;
+		synchronized(sendBufferLock) {
+			boolean hasUnsent = false;
+			for(Map<Integer, MessageWrapper> started : startedByPrio) {
+				for(MessageWrapper wrapper : started.values()) {
+					if(!wrapper.allSent()) {
+						hasUnsent = true;
+						break;
+					}
+				}
+				if(hasUnsent) break;
+			}
+			if(!hasUnsent) return false;
+		}
+		NewPacketFormatKeyContext packets = tracker.packetContext;
+		if(!packets.canAllocateSeqNum()) {
+			pn.startRekeying();
+			return false;
+		}
+		if(pn != null) {
+			PacketThrottle throttle = pn.getThrottle();
+			if(throttle != null) {
+				int maxPackets = (int)Math.min(Integer.MAX_VALUE, throttle.getWindowSize());
+				if(maxPackets < 1) maxPackets = 1;
+				if(maxPackets <= packets.countSentPackets()) return false;
+			}
+		}
+		return true;
+	}
+
 	private long blockedSince = -1;
 	private int getMessageID() throws BlockedTooLongException {
 		int messageID;
