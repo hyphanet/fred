@@ -53,7 +53,7 @@ public class SimpleHealingQueue extends BaseClientPutter implements HealingQueue
 		int ctr;
 		synchronized(this) {
 			ctr = counter++;
-			if(runningInserters.size() > maxRunning) return false;
+			if(runningInserters.size() >= maxRunning) return false;
 			try {
 				sbi = new SingleBlockInserter(this, data, (short)-1,
 							FreenetURI.EMPTY_CHK_URI, ctx, realTimeFlag, this, false,
