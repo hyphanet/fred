@@ -2,6 +2,7 @@ package freenet.support.compress;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -17,6 +18,7 @@ import freenet.support.api.RandomAccessBuffer;
 import freenet.support.io.ArrayBucket;
 import freenet.support.io.Closer;
 import freenet.support.io.CountedOutputStream;
+import freenet.support.io.NoCloseProxyOutputStream;
 
 public class GzipCompressor extends AbstractCompressor {
 
@@ -48,10 +50,8 @@ public class GzipCompressor extends AbstractCompressor {
 			throws IOException, CompressionRatioException {
 		if(maxReadLength < 0)
 			throw new IllegalArgumentException();
-		GZIPOutputStream gos = null;
 		CountedOutputStream cos = new CountedOutputStream(os);
-		try {
-			gos = new GZIPOutputStream(cos);
+		try (GZIPOutputStream gos = new GZIPOutputStream(new NoCloseProxyOutputStream(cos))) {
 			long read = 0;
 			// Bigger input buffer, so can compress all at once.
 			// Won't hurt on I/O either, although most OSs will only return a page at a time.
@@ -76,53 +76,53 @@ public class GzipCompressor extends AbstractCompressor {
 			gos.flush();
 			gos.finish();
 			cos.flush();
-			gos = null;
 			if(cos.written() > maxWriteLength)
 				throw new CompressionOutputSizeException();
 			return cos.written();
-		} finally {
-			if(gos != null) {
-				gos.flush();
-				gos.finish();
-			}
 		}
 	}
 
 	@Override
 	public long decompress(InputStream is, OutputStream os, long maxLength, long maxCheckSizeBytes) throws IOException, CompressionOutputSizeException {
-		GZIPInputStream gis = new GZIPInputStream(is);
-		long written = 0;
-		int bufSize = 32768;
-		if(maxLength > 0 && maxLength < bufSize)
-			bufSize = (int)maxLength;
-		byte[] buffer = new byte[bufSize];
-		while(true) {
-			int expectedBytesRead = (int) Math.min(buffer.length, maxLength - written);
-			// We can over-read to determine whether we have over-read.
-			// We enforce maximum size this way.
-			// FIXME there is probably a better way to do this!
-			int bytesRead = gis.read(buffer, 0, buffer.length);
-			if(expectedBytesRead < bytesRead) {
-				Logger.normal(this, "expectedBytesRead="+expectedBytesRead+", bytesRead="+bytesRead+", written="+written+", maxLength="+maxLength+" throwing a CompressionOutputSizeException");
-				if(maxCheckSizeBytes > 0) {
-					written += bytesRead;
-					while(true) {
-						expectedBytesRead = (int) Math.min(buffer.length, maxLength + maxCheckSizeBytes - written);
-						bytesRead = gis.read(buffer, 0, expectedBytesRead);
-						if(bytesRead <= -1) throw new CompressionOutputSizeException(written);
-						if(bytesRead == 0) throw new IOException("Returned zero from read()");
+		try (GZIPInputStream gis = new GZIPInputStream(new FilterInputStream(is) {
+			@Override
+			public void close() {
+				// The input stream is owned by the caller.
+			}
+		})) {
+			long written = 0;
+			int bufSize = 32768;
+			if(maxLength > 0 && maxLength < bufSize)
+				bufSize = (int)maxLength;
+			byte[] buffer = new byte[bufSize];
+			while(true) {
+				int expectedBytesRead = (int) Math.min(buffer.length, maxLength - written);
+				// We can over-read to determine whether we have over-read.
+				// We enforce maximum size this way.
+				// FIXME there is probably a better way to do this!
+				int bytesRead = gis.read(buffer, 0, buffer.length);
+				if(expectedBytesRead < bytesRead) {
+					Logger.normal(this, "expectedBytesRead="+expectedBytesRead+", bytesRead="+bytesRead+", written="+written+", maxLength="+maxLength+" throwing a CompressionOutputSizeException");
+					if(maxCheckSizeBytes > 0) {
 						written += bytesRead;
+						while(true) {
+							expectedBytesRead = (int) Math.min(buffer.length, maxLength + maxCheckSizeBytes - written);
+							bytesRead = gis.read(buffer, 0, expectedBytesRead);
+							if(bytesRead <= -1) throw new CompressionOutputSizeException(written);
+							if(bytesRead == 0) throw new IOException("Returned zero from read()");
+							written += bytesRead;
+						}
 					}
+					throw new CompressionOutputSizeException();
 				}
-				throw new CompressionOutputSizeException();
+				if(bytesRead <= -1) {
+					os.flush();
+					return written;
+				}
+				if(bytesRead == 0) throw new IOException("Returned zero from read()");
+				os.write(buffer, 0, bytesRead);
+				written += bytesRead;
 			}
-			if(bytesRead <= -1) {
-				os.flush();
-				return written;
-			}
-			if(bytesRead == 0) throw new IOException("Returned zero from read()");
-			os.write(buffer, 0, bytesRead);
-			written += bytesRead;
 		}
 	}
 
