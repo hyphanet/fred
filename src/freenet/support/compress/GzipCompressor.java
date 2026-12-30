@@ -3,7 +3,6 @@ package freenet.support.compress;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.FilterInputStream;
-import java.io.FilterOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -19,6 +18,7 @@ import freenet.support.api.RandomAccessBuffer;
 import freenet.support.io.ArrayBucket;
 import freenet.support.io.Closer;
 import freenet.support.io.CountedOutputStream;
+import freenet.support.io.NoCloseProxyOutputStream;
 
 public class GzipCompressor extends AbstractCompressor {
 
@@ -51,12 +51,7 @@ public class GzipCompressor extends AbstractCompressor {
 		if(maxReadLength < 0)
 			throw new IllegalArgumentException();
 		CountedOutputStream cos = new CountedOutputStream(os);
-		try (GZIPOutputStream gos = new GZIPOutputStream(new FilterOutputStream(cos) {
-			@Override
-			public void close() throws IOException {
-				flush();
-			}
-		})) {
+		try (GZIPOutputStream gos = new GZIPOutputStream(new NoCloseProxyOutputStream(cos))) {
 			long read = 0;
 			// Bigger input buffer, so can compress all at once.
 			// Won't hurt on I/O either, although most OSs will only return a page at a time.
