@@ -1374,6 +1374,7 @@ public abstract class PeerNode implements USKRetrieverCallback, BasePeerNode, Pe
 		}
 		if(pf != null) {
 			boolean canSend = cur != null && pf.canSend(cur);
+			boolean canSendExisting = cur != null && pf.canSendExisting(cur);
 			if(canSend) { // New messages are only sent on cur.
 				long l = messageQueue.getNextUrgentTime(t, 0); // Need an accurate value even if in the past.
 				if(t >= now && l < now && logMINOR)
@@ -1382,7 +1383,7 @@ public abstract class PeerNode implements USKRetrieverCallback, BasePeerNode, Pe
 					Logger.debug(this, "Next urgent time is "+(l-now)+"ms on "+this);
 				t = l;
 			}
-			long l = pf.timeNextUrgent(canSend, now);
+			long l = pf.timeNextUrgent(canSendExisting, now);
 			if(l < now && logMINOR)
 				Logger.minor(this, "Next urgent time from packet format less than now on "+this);
 			t = Math.min(t, l);
