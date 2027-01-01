@@ -233,7 +233,7 @@ public class ClientLayerPersister extends PersistentJobRunnerImpl {
         if(clientDatCryptExists && loaded.needsMore()) {
             innerLoad(loaded, makeBucket(dir, baseName, false, encryptionKey), noSerialize, context, requestStarters, random);
         }
-        if(clientDatBakExists) {
+        if(clientDatBakExists && loaded.needsMore()) {
             innerLoad(loaded, makeBucket(dir, baseName, true, null), noSerialize, context, requestStarters, random);
         }
         if(clientDatBakCryptExists && loaded.needsMore()) {
